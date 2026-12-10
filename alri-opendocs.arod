@@ -1,0 +1,564 @@
+{
+  "schema_version": "1.1.0",
+  "metadata": {
+    "repository": "arcwb",
+    "title": "⚠️ [DEPRECATED / UNSUPPORTED] AR-CWB — Arc WebServer Ecosystem",
+    "division": "ALRI Development",
+    "team": "Core Infrastructure",
+    "version": "0.0.0",
+    "license": "ARGLP",
+    "status": "stable",
+    "updated_at": "2026-07-30T15:05:11.000Z",
+    "tags": [],
+    "description": "Secure, zero-trust HTTPS server and control panel for the ALRI Group ecosystem (Legacy System).",
+    "lead": "alexsanderalri"
+  },
+  "executive_summary": "Secure, zero-trust HTTPS server and control panel for the ALRI Group ecosystem (Legacy System).",
+  "chapters": [
+    {
+      "id": "ar-cwb-technical-documentation",
+      "order": 1,
+      "title": "AR-CWB Technical Documentation",
+      "sections": [
+        {
+          "id": "overview",
+          "order": 1,
+          "title": "Overview",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "AR-CWB (Arc WebServer) is a custom HTTPS server ecosystem written in C. It serves as the control panel and API gateway for the ALRI Group infrastructure, handling:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Public web pages and static assets",
+                "Admin authentication and session management",
+                "Real-time server monitoring (CPU, RAM, disk, network, processes)",
+                "File synchronization and hot-reload deployment",
+                "PostgreSQL-backed user management and audit logging",
+                "TTY1 terminal control and CDN asset management"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "module-details",
+          "order": 2,
+          "title": "Module Details",
+          "blocks": [
+            {
+              "type": "heading",
+              "level": 3,
+              "text": "ar-core (Orchestrator)"
+            },
+            {
+              "type": "paragraph",
+              "text": "File: ar-core/main.c (259 lines)"
+            },
+            {
+              "type": "paragraph",
+              "text": "The orchestrator runs as root and manages the arc_server lifecycle:"
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Function",
+                "Line",
+                "Description"
+              ],
+              "rows": [
+                [
+                  "main()",
+                  "1",
+                  "Entry point — initializes signals, configures terminal, enters main loop"
+                ],
+                [
+                  "program()",
+                  "28",
+                  "Main loop — animation, compilation, hot-reload, 30s sleep cycle"
+                ],
+                [
+                  "core_print()",
+                  "11",
+                  "Universal print — stdout + /dev/tty1 if enabled"
+                ],
+                [
+                  "building_logo_animation()",
+                  "68",
+                  "\"AR-CWB\" logo animation in terminal"
+                ],
+                [
+                  "loading_animation()",
+                  "108",
+                  "Progress bar [#####·····] with percentage"
+                ],
+                [
+                  "compile_and_update()",
+                  "141",
+                  "Compiles ar-ws (make) + ar-core (gcc), kills old process, starts new"
+                ],
+                [
+                  "cleanup()",
+                  "163",
+                  "SIGINT handler — SIGTERM → 3s wait → SIGKILL"
+                ],
+                [
+                  "handle_sigusr1()",
+                  "185",
+                  "SIGUSR1 → hot-reload API signal to arc_server"
+                ],
+                [
+                  "handle_sigusr2()",
+                  "198",
+                  "SIGUSR2 → full restart flag"
+                ],
+                [
+                  "safe_compile()",
+                  "210",
+                  "Fork + 30s timeout compilation"
+                ]
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 3,
+              "text": "ar-bemf (Framework)"
+            },
+            {
+              "type": "paragraph",
+              "text": "The reusable HTTP/HTTPS framework providing:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Event-driven request parsing",
+                "SSL/TLS via OpenSSL",
+                "Routing with hash-table O(1) lookup (djb2, 128 buckets)",
+                "Domain-based virtual hosting",
+                "Rate limiting (5 req/min login, 100 req/min general)",
+                "MIME type detection and file serving",
+                "Circular buffer logging (500 entries)",
+                "Access tracking (1000 entries with IP, path, status)",
+                "SHA-256 file hashing via popen(\"sha256sum\")"
+              ]
+            },
+            {
+              "type": "paragraph",
+              "text": "Files:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "server.c (936 lines) — Main server: sockets, SSL, request handling, response, file serving",
+                "router.c (88 lines) — Route table with domain matching",
+                "api.c (239 lines) — Legacy API plugin system",
+                "ratelimit.c (81 lines) — Per-IP rate limiting with LRU eviction"
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 3,
+              "text": "ar-ws (Web Server)"
+            },
+            {
+              "type": "paragraph",
+              "text": "Build: ar-ws/Makefile"
+            },
+            {
+              "type": "paragraph",
+              "text": "The web server handles all HTTP/HTTPS traffic. Key subsystems:"
+            },
+            {
+              "type": "heading",
+              "level": 4,
+              "text": "Route Registration (endpoints.c)"
+            },
+            {
+              "type": "paragraph",
+              "text": "All routes are registered with domain binding (alrigroup.com) for security. Only exact match and www. prefix are accepted."
+            },
+            {
+              "type": "heading",
+              "level": 4,
+              "text": "Authentication (route_api_auth.c)"
+            },
+            {
+              "type": "paragraph",
+              "text": "Token-based sessions with:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "SHA-256 password hashing (client-side)",
+                "IP-bound session tokens",
+                "Configurable session TTL (default: 1 hour)",
+                "Automatic cleanup of expired sessions",
+                "Anti-brute-force: 5 attempts → 5min block"
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 4,
+              "text": "Admin Management (route_api_admin.c)"
+            },
+            {
+              "type": "paragraph",
+              "text": "Full CRUD for admin users with role-based access:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "ROOT (role 0): Full access — system, admin, settings, TTY",
+                "ADMIN (role 1): User management, logs",
+                "SUP (role 2): Read-only dashboard, analytics"
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 4,
+              "text": "System Monitor (route_api_monitoring.c)"
+            },
+            {
+              "type": "paragraph",
+              "text": "Reads Linux /proc filesystem for real-time metrics:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "CPU usage (delta-based from /proc/stat)",
+                "RAM usage from /proc/meminfo",
+                "Disk usage via statvfs()",
+                "Network I/O from /proc/net/dev",
+                "Process list with per-process CPU%, RSS, owner, and executable path"
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 4,
+              "text": "TTY Control (route_api_tty.c)"
+            },
+            {
+              "type": "paragraph",
+              "text": "Terminal control endpoints for /dev/tty1:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Write text (base64-encoded)",
+                "Clear screen",
+                "Print logo"
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 4,
+              "text": "CDN Routes (route_cdn.c, route_cdn_admin.c)"
+            },
+            {
+              "type": "paragraph",
+              "text": "Static asset serving from storage/cdn/ with admin management."
+            },
+            {
+              "type": "heading",
+              "level": 4,
+              "text": "Sync Engine (sync_engine.c)"
+            },
+            {
+              "type": "paragraph",
+              "text": "Zero-trust file synchronization:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "SHA-256 integrity verification",
+                "Binary batch upload protocol",
+                "Atomic swap — only replaces verified files",
+                "Automatic recompilation and restart after sync"
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 4,
+              "text": "Core Subsystems (core/)"
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Module",
+                "File",
+                "Description"
+              ],
+              "rows": [
+                [
+                  "database",
+                  "database.c (450 lines)",
+                  "PostgreSQL + JSON fallback, 24 functions"
+                ],
+                [
+                  "logs",
+                  "logs.c (123 lines)",
+                  "Circular buffer logging, route/access tracking"
+                ],
+                [
+                  "tty",
+                  "tty.c (54 lines)",
+                  "TTY1 direct write (conditional/forced/clear)"
+                ],
+                [
+                  "settings",
+                  "settings.c (3 lines)",
+                  "Global tty_print_enabled flag"
+                ],
+                [
+                  "sync_engine",
+                  "sync_engine.c (147 lines)",
+                  "Binary sync protocol"
+                ],
+                [
+                  "update",
+                  "update.c (55 lines)",
+                  "Directory creation, SHA-256 file scan"
+                ],
+                [
+                  "user_manager",
+                  "user_manager.c (189 lines)",
+                  "Session management, login validation, sudo"
+                ],
+                [
+                  "utils",
+                  "utils.c (89 lines)",
+                  "URL decode, base64, SHA-256, constant-time compare"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "database-schema",
+          "order": 3,
+          "title": "Database Schema",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "PostgreSQL database with fallback to db.json:"
+            },
+            {
+              "type": "heading",
+              "level": 3,
+              "text": "Table users"
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Column",
+                "Type",
+                "Description"
+              ],
+              "rows": [
+                [
+                  "id",
+                  "SERIAL PRIMARY KEY",
+                  "Auto-increment ID"
+                ],
+                [
+                  "username",
+                  "TEXT UNIQUE NOT NULL",
+                  "Unique username"
+                ],
+                [
+                  "password_hash",
+                  "TEXT NOT NULL",
+                  "SHA-256 hash"
+                ],
+                [
+                  "role",
+                  "INT DEFAULT 2",
+                  "0=ROOT, 1=ADMIN, 2=SUP"
+                ],
+                [
+                  "created_at",
+                  "TIMESTAMP DEFAULT NOW()",
+                  "Creation timestamp"
+                ]
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 3,
+              "text": "Table audit_logs"
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Column",
+                "Type",
+                "Description"
+              ],
+              "rows": [
+                [
+                  "id",
+                  "SERIAL PRIMARY KEY",
+                  "Auto-increment ID"
+                ],
+                [
+                  "timestamp",
+                  "TIMESTAMP DEFAULT NOW()",
+                  "Event timestamp"
+                ],
+                [
+                  "event_type",
+                  "TEXT NOT NULL",
+                  "Event type (LOGIN_SUCCESS, etc.)"
+                ],
+                [
+                  "user_id",
+                  "INT FK → users.id",
+                  "User reference (nullable)"
+                ],
+                [
+                  "ip_address",
+                  "TEXT",
+                  "Client IP"
+                ],
+                [
+                  "description",
+                  "TEXT",
+                  "Event description"
+                ]
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 3,
+              "text": "Table system_config"
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Column",
+                "Type",
+                "Description"
+              ],
+              "rows": [
+                [
+                  "key",
+                  "TEXT PRIMARY KEY",
+                  "Config key"
+                ],
+                [
+                  "val_bool",
+                  "BOOLEAN",
+                  "Boolean value"
+                ],
+                [
+                  "val_text",
+                  "TEXT",
+                  "Text value"
+                ]
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 3,
+              "text": "Initial Data"
+            },
+            {
+              "type": "code",
+              "language": "sql",
+              "code": "INSERT INTO users VALUES ('arcwb', '75956f5870f71f443fe8b7ac92ab53f47f044885aa59101ee989d69672060707', 0);\nINSERT INTO system_config VALUES ('tty_print', false);"
+            }
+          ]
+        },
+        {
+          "id": "security-architecture",
+          "order": 4,
+          "title": "Security Architecture",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "",
+              "code": "Client → HTTPS → Domain Check → Auth Middleware → Route Handler\n                  ↓\n            alrigroup.com\n            www.alrigroup.com\n            (all others → 404)"
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Transport: TLS 1.2+ with self-signed certificate",
+                "Domain: Strict whitelist — only alrigroup.com and www.alrigroup.com",
+                "Auth: Session token in cookie + Bearer header (optional), IP-bound",
+                "Authorization: Role check (0/1/2) per endpoint",
+                "Sudo Confirmation: All destructive actions require password re-entry",
+                "File Sync: Binary protocol with length-prefixed framing",
+                "Rate Limiting: Per-IP throttle with LRU eviction"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "build-system",
+          "order": 5,
+          "title": "Build System",
+          "blocks": [
+            {
+              "type": "heading",
+              "level": 3,
+              "text": "Root Makefile"
+            },
+            {
+              "type": "code",
+              "language": "bash",
+              "code": "make        # Build arc_server + core\nmake run    # Build + start (as root)\nmake clean  # Remove build artifacts"
+            },
+            {
+              "type": "heading",
+              "level": 3,
+              "text": "compile.sh"
+            },
+            {
+              "type": "code",
+              "language": "bash",
+              "code": "gcc ar-core/main.c -o core -pthread -w\nmake -C ar-ws"
+            }
+          ]
+        },
+        {
+          "id": "cdn-assets",
+          "order": 6,
+          "title": "CDN Assets",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Directory: storage/cdn/"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Brand logos: ALRI, ALRIONLY, AR variants (CF/SF, B/W)",
+                "PWA icons: favicon (multiple sizes), android-chrome, apple-touch-icon",
+                "Web manifest: site.webmanifest"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "source": {
+    "docs_ref": "51691fdbbe72663d0bb474db0859d3a93cad9192",
+    "docs_updated_at": "2026-07-30T15:05:11.000Z",
+    "ownership": {
+      "path": "alri-responsibility.arord",
+      "sha256": "e56d613bc94355cd3a61cc7e77fa727bd7fcab44aa75ab3aeac559e450755c56"
+    }
+  }
+}

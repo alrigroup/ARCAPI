@@ -11,6 +11,8 @@
 
 Secure, zero-trust HTTPS server and control panel for the ALRI Group ecosystem *(Legacy System)*.
 
+> **Company:** ALRI Group | **Division:** ALRI Development | **Team:** Core Infrastructure | **Lead:** @alexsanderalri | **License:** ARGLP
+
 ## Architecture *(Legacy)*
 
 ```
