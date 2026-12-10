@@ -18,3 +18,5 @@ permissions:
 jobs:
   compile:
     uses: alrigroup/opendocs-compiler/.github/workflows/compile.yml@v1
+    with:
+      status: "deprecated"

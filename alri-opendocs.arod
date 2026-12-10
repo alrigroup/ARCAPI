@@ -7,7 +7,7 @@
     "team": "Core Infrastructure",
     "version": "0.0.0",
     "license": "ARGLP",
-    "status": "stable",
+    "status": "deprecated",
     "updated_at": "2026-12-10T22:45:00.000Z",
     "tags": [],
     "description": "Secure, zero-trust HTTPS server and control panel for the ALRI Group ecosystem (Legacy System).",
