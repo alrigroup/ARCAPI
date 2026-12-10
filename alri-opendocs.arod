@@ -8,7 +8,7 @@
     "version": "0.0.0",
     "license": "ARGLP",
     "status": "stable",
-    "updated_at": "2026-07-30T15:05:11.000Z",
+    "updated_at": "2026-12-10T22:45:00.000Z",
     "tags": [],
     "description": "Secure, zero-trust HTTPS server and control panel for the ALRI Group ecosystem (Legacy System).",
     "lead": "alexsanderalri"
@@ -554,8 +554,8 @@
     }
   ],
   "source": {
-    "docs_ref": "51691fdbbe72663d0bb474db0859d3a93cad9192",
-    "docs_updated_at": "2026-07-30T15:05:11.000Z",
+    "docs_ref": "8a3412b539afa491f219d8535464ee4923ff81a7",
+    "docs_updated_at": "2026-12-10T22:45:00.000Z",
     "ownership": {
       "path": "alri-responsibility.arord",
       "sha256": "e56d613bc94355cd3a61cc7e77fa727bd7fcab44aa75ab3aeac559e450755c56"
